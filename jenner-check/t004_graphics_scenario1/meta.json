@@ -1,0 +1,7 @@
+{
+  "bundle": "t004_graphics_scenario1",
+  "source_file": "Rate Analysis - Graphics.sas",
+  "source_blob_sha": "b8dbdfa27724724d955cc1ad70c79cede623e9e1",
+  "source_commit": "df648d2fa30d127109ec8346f94a65bf95db780d",
+  "notes": "Scenario 1 customer-impact scatter plots by district and meter size; sample impact data in autoexec.sas, PDF path made relative, two ods startpage statements omitted, other scenarios not included"
+}

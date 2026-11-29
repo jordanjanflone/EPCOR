@@ -1,0 +1,23 @@
+                                                   The Jenner System               10:53 Sunday, November 29, 2026     1
+
+                                                                             _1_
+                                   district_             _5_    _3_           1_
+                            Obs        id       block     8      4     _1     2     _NAME_
+
+                              1       2310         1      .      .      .     1     numbills
+                              2       2310         2      .      1      .     .     numbills
+                              3       2310         6      1      .      .     1     numbills
+                              4       2310         9      .      1      1     .     numbills
+                              5       2310        22      1      .      1     .     numbills
+                              6       2310        32      1      1      1     1     numbills
+                              7       2340         1      .      1      1     1     numbills
+                              8       2340         6      1      .      1     .     numbills
+                              9       2340         9      .      2      1     1     numbills
+                             10       2340        22      2      .      .     .     numbills
+                             11       2340        32      .      .      .     1     numbills
+                             12       2360         1      .      1      2     .     numbills
+                             13       2360         2      .      .      .     1     numbills
+                             14       2360         6      .      .      .     2     numbills
+                             15       2360         9      1      .      .     .     numbills
+                             16       2360        15      2      2      1     .     numbills
+

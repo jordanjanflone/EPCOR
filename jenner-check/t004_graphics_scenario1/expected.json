@@ -1,0 +1,18 @@
+{
+  "_captured_at": "2026-11-29T10:53:13.855058Z",
+  "_captured_run_id": "r_ed9b8b3149f24540aaec46f24bd14be9",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: The data set RC.ANNUAL_IMPACTS_SCENARIO1 has 30 observations and 6 variables.",
+    "NOTE: The data set WORK.S1 has 30 observations and 6 variables."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}

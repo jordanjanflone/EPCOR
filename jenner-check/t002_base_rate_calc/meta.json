@@ -1,0 +1,7 @@
+{
+  "bundle": "t002_base_rate_calc",
+  "source_file": "Base Rate Calculations - Res.sas",
+  "source_blob_sha": "c3fdd81c3baf60cce36ddc17cf05f7c349ce70bf",
+  "source_commit": "df648d2fa30d127109ec8346f94a65bf95db780d",
+  "notes": "res_gds_calc macro (block-rate revenue by district, with proration and apartment units) called for AF, HV and PV; sample bill and rate data in autoexec.sas, paths made relative, the sheet name quoted, only the active calls kept and a PROC PRINT appended"
+}

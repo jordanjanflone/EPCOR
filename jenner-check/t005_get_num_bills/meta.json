@@ -1,0 +1,7 @@
+{
+  "bundle": "t005_get_num_bills",
+  "source_file": "Get Num Bills.sas",
+  "source_blob_sha": "272dbfc00fcb3ee1c88dd96a5b1c812577d58b84",
+  "source_commit": "df648d2fa30d127109ec8346f94a65bf95db780d",
+  "notes": "Counts bills per usage block by district and meter size and transposes; sample consumption data in autoexec.sas, path made relative, PROC PRINT appended"
+}

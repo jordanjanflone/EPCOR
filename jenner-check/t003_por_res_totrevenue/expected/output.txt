@@ -1,0 +1,21 @@
+                                                   The Jenner System               10:53 Sunday, November 29, 2026     1
+
+                                                                      bill_     tax_     charge_
+                       Obs    month    rate     type       _FREQ_    amount    amount     amount
+
+                        1       1      H1       Res           3       311.1      1.5      311.1
+                        2       1      H2M3F    Res Apt       3       153.6      1.5      153.6
+                        3       2      H1       Res           3       124.2      1.5      124.2
+                        4       2      H2M3F    Res Apt       3       311.1      1.5      311.1
+
+
+                                                   The Jenner System               10:53 Sunday, November 29, 2026     2
+
+                                      base_              charge_    blk1_    blk2_    blk3_    blk4_    blk5_    blk6_
+  Obs    month    rate     type        rate    _FREQ_     amount     use      use      use      use      use      use
+
+   1       1      H1       Res          1         3       311.1      131       .        .        .        .        .
+   2       1      H2M3F    Res Apt      1         3       153.6       56       .        .        .        .        .
+   3       2      H1       Res          1         3       124.2       42       .        .        .        .        .
+   4       2      H2M3F    Res Apt      1         3       311.1      131       .        .        .        .        .
+

@@ -1,0 +1,179 @@
+1          options obs=100; /* cap input rows for the captured run */
+NOTE: Option OBS changed to 100.
+2
+3          /* Sample annual-impact data standing in for the saved scenario database the script reads */
+4          libname rc ".";
+NOTE: Library RC assigned path=..
+5
+6          data rc.annual_impacts_scenario1;
+7            length district $4 meter_size $8;
+8            input premise_id district $ meter_size $ proposed_br_rev rev_diff pct_diff;
+9            meter_size = translate(meter_size, ' ', '_');
+10           datalines;
+41         ;
+42         run;
+NOTE: DATA RC.ANNUAL_IMPACTS_SCENARIO1
+
+NOTE: Processing inline DATALINES (30 lines)
+
+NOTE: The data set RC.ANNUAL_IMPACTS_SCENARIO1 has 30 observations and 6 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+43
+44         /* libname rc is assigned in autoexec.sas (sample data stands in for the original SAS DB folder) */
+45
+46
+47         data s1; set rc.annual_impacts_scenario1;
+48         	format proposed_br_rev dollar.;
+49         	format rev_diff dollar.;
+50         	format pct_diff percent.;
+51         run;
+NOTE: DATA WORK.S1
+
+
+NOTE: There were 30 observations read from the data set RC.ANNUAL_IMPACTS_SCENARIO1.
+NOTE: The data set WORK.S1 has 30 observations and 6 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+52
+53         proc sort data = s1; by district meter_size; run;
+NOTE: PROC SORT data=WORK.S1
+
+NOTE: There were 30 observations read from the data set WORK.S1.
+NOTE: The data set WORK.S1 has 30 observations and 6 variables.
+NOTE: PROC SORT statement used.
+54
+55
+56         **Option 2 for graphical output**;
+57
+58         	**Scenario 1 Rates*;
+59
+60
+61         ods pdf close;
+NOTE: ODS PDF CLOSE: no active ODS PDF destination; statement ignored.
+62         ods pdf file = 'Customer Bill Impacts - Scenario 1.pdf' startpage = no;
+63         ods graphics on / reset = all width = 4.7in;
+NOTE: ODS Graphics settings reset to defaults.
+NOTE: ODS Graphics image-name index reset.
+NOTE: ODS Graphics is ON (width=4.7in, format=SVG).
+64         ods pdf columns = 2;
+65
+66         options orientation = landscape;
+NOTE: Option ORIENTATION changed to LANDSCAPE.
+67
+68         proc sgplot data = s1  noborder;
+69         	title 'Individual Customer Impacts - 5/8" Meters';
+70         	label pct_diff = 'Annual Percentage Impact' rev_diff = 'Annual Dollar Impact';
+71         	where meter_size = '5/8';
+72         	by district;
+73         	scatter x = pct_diff y = rev_diff;
+74         	xaxis grid; yaxis grid;
+75         run;
+NOTE: PROC SGPLOT data=WORK.S1
+
+NOTE: PROC SGPLOT output written to: ./ods_output/sgplot.svg
+NOTE: PROC SGPLOT output written to: ./ods_output/sgplot1.svg
+76
+77         proc sgplot data = s1  noborder;
+78         	title 'Individual Customer Impacts - 5/8+" Meters';
+79         	label pct_diff = 'Annual Percentage Impact' rev_diff = 'Annual Dollar Impact';
+80         	where meter_size = '5/8 +';
+81         	by district;
+82         	scatter x = pct_diff y = rev_diff;
+83         	xaxis grid; yaxis grid;
+84         run;
+NOTE: PROC SGPLOT data=WORK.S1
+
+NOTE: No observations were selected from data set WORK.S1.
+85
+86
+87         ods pdf startpage = now;
+88         proc sgplot data = s1  noborder;
+89         	title 'Individual Customer Impacts - 3/4" Meters';
+90         	label pct_diff = 'Annual Percentage Impact' rev_diff = 'Annual Dollar Impact';
+91         	where meter_size = '3/4';
+92         	by district;
+93         	scatter x = pct_diff y = rev_diff;
+94         	xaxis grid; yaxis grid;
+95         run;
+NOTE: PROC SGPLOT data=WORK.S1
+
+NOTE: PROC SGPLOT output written to: ./ods_output/sgplot2.svg
+NOTE: PROC SGPLOT output written to: ./ods_output/sgplot3.svg
+96
+97         ods pdf startpage = now;
+98         proc sgplot data = s1  noborder;
+99         	title 'Individual Customer Impacts - 1" Meters';
+100        	label pct_diff = 'Annual Percentage Impact' rev_diff = 'Annual Dollar Impact';
+101        	where meter_size = '1';
+102        	by district;
+103        	scatter x = pct_diff y = rev_diff;
+104        	xaxis grid; yaxis grid;
+105        run;
+NOTE: PROC SGPLOT data=WORK.S1
+
+NOTE: PROC SGPLOT output written to: ./ods_output/sgplot4.svg
+NOTE: PROC SGPLOT output written to: ./ods_output/sgplot5.svg
+106
+107        ods pdf startpage = now;
+108        proc sgplot data = s1  noborder;
+109        	title 'Individual Customer Impacts - 1 1/2" Meters';
+110        	label pct_diff = 'Annual Percentage Impact' rev_diff = 'Annual Dollar Impact';
+111        	where meter_size = '1 1/2';
+112        	by district;
+113        	scatter x = pct_diff y = rev_diff;
+114        	xaxis grid; yaxis grid;
+115        run;
+NOTE: PROC SGPLOT data=WORK.S1
+
+NOTE: No observations were selected from data set WORK.S1.
+116
+117        ods pdf startpage = now;
+118        proc sgplot data = s1  noborder;
+119        	title 'Individual Customer Impacts - 2" Meters';
+120        	label pct_diff = 'Annual Percentage Impact' rev_diff = 'Annual Dollar Impact';
+121        	where meter_size = '2';
+122        	by district;
+123        	scatter x = pct_diff y = rev_diff;
+124        	xaxis grid; yaxis grid;
+125        run;
+NOTE: PROC SGPLOT data=WORK.S1
+
+NOTE: No observations were selected from data set WORK.S1.
+126
+127        ods pdf startpage = now;
+128        proc sgplot data = s1  noborder;
+129        	title 'Individual Customer Impacts - 4" Meters';
+130        	label pct_diff = 'Annual Percentage Impact' rev_diff = 'Annual Dollar Impact';
+131        	where meter_size = '4';
+132        	by district;
+133        	scatter x = pct_diff y = rev_diff;
+134        	xaxis grid; yaxis grid;
+135        run;
+NOTE: PROC SGPLOT data=WORK.S1
+
+NOTE: No observations were selected from data set WORK.S1.
+136
+137        ods pdf startpage = now;
+138        proc sgplot data = s1  noborder;
+139        	title 'Individual Customer Impacts - 6" Meters';
+140        	label pct_diff = 'Annual Percentage Impact' rev_diff = 'Annual Dollar Impact';
+141        	where meter_size = '6';
+142        	by district;
+143        	scatter x = pct_diff y = rev_diff;
+144        	xaxis grid; yaxis grid;
+145        run;
+NOTE: PROC SGPLOT data=WORK.S1
+
+NOTE: No observations were selected from data set WORK.S1.
+146
+147
+148
+149
+150
+151
+152        ods pdf close;
+NOTE: ODS PDF: rendering images at 150 DPI.
+NOTE: ODS PDF: wrote report to /tmp/work/r_ed9b8b3149f24540aaec46f24bd14be9/Customer Bill Impacts - Scenario 1.pdf.

@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_rate_analysis_rcomp",
+  "source_file": "Rate Analysis.sas",
+  "source_blob_sha": "afc555d176f3971fbd5f7fe9a05c8e7da62c3184",
+  "source_commit": "df648d2fa30d127109ec8346f94a65bf95db780d",
+  "notes": "rcomp macro (current vs proposed block-rate revenue, customer impact bins) for one scenario; the two Excel imports are replaced by sample datasets in autoexec.sas, libnames point at the working folder, the xlsx export is dropped and a PROC PRINT of the annual database is appended"
+}
