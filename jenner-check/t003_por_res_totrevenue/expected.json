@@ -1,0 +1,19 @@
+{
+  "_captured_at": "2026-11-29T10:53:09.707638Z",
+  "_captured_run_id": "r_e003d4f9a1f94c7abd929af60c469b2d",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: The data set EP.RAW_COMBINED has 12 observations and 20 variables.",
+    "NOTE: The data set WORK.TEMP2 has 20 observations and 37 variables.",
+    "NOTE: The data set SD.BLK_CONSUMPTION has 4 observations and 12 variables."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}

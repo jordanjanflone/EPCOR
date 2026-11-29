@@ -1,0 +1,809 @@
+1          options obs=100; /* cap input rows for the captured run */
+NOTE: Option OBS changed to 100.
+2          /* Sample inputs standing in for the Excel workbooks and raw bill libraries the script reads */
+3          data AF;
+4           infile datalines dlm='|' dsd truncover;
+5           length bill_date $10 transaction_description $30 rate_schedule_fee_type $6 category $8 account_name $12 district $14 meter_size $5 meter_id $8;
+6           input bill_id premise_id account_id account_name $ meter_id $ utility_usage days meter_size $ district $ bill_amount tax_amount charge_amount charge_rate transaction_description $ charge_usage journal_amount category $ bill_date $ rate_schedule_fee_type $ number_of_units;
+7           datalines;
+20         ;
+21         run;
+NOTE: DATA WORK.AF
+
+NOTE: Processing inline DATALINES (12 lines)
+
+NOTE: The data set WORK.AF has 12 observations and 20 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+22         data HV;
+23          infile datalines dlm='|' dsd truncover;
+24          length bill_date $10 transaction_description $30 rate_schedule_fee_type $6 category $8 account_name $12 district $14 meter_size $5 meter_id $8;
+25          input bill_id premise_id account_id account_name $ meter_id $ utility_usage days meter_size $ district $ bill_amount tax_amount charge_amount charge_rate transaction_description $ charge_usage journal_amount category $ bill_date $ rate_schedule_fee_type $ number_of_units;
+26          datalines;
+39         ;
+40         run;
+NOTE: DATA WORK.HV
+
+NOTE: Processing inline DATALINES (12 lines)
+
+NOTE: The data set WORK.HV has 12 observations and 20 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+41         data PV;
+42          infile datalines dlm='|' dsd truncover;
+43          length bill_date $10 transaction_description $30 rate_schedule_fee_type $6 category $8 account_name $12 district $14 meter_size $5 meter_id $8;
+44          input bill_id premise_id account_id account_name $ meter_id $ utility_usage days meter_size $ district $ bill_amount tax_amount charge_amount charge_rate transaction_description $ charge_usage journal_amount category $ bill_date $ rate_schedule_fee_type $ number_of_units;
+45          datalines;
+58         ;
+59         run;
+NOTE: DATA WORK.PV
+
+NOTE: Processing inline DATALINES (12 lines)
+
+NOTE: The data set WORK.PV has 12 observations and 20 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+60         data resrates;
+61          infile datalines dlm='|' dsd truncover;
+62          length rate $6 meter_size $5 type $8;
+63          input district_id rate $ meter_size $ type $ base_chrg blk1_amt blk2_amt blk3_amt blk4_amt blk5_amt blk6_amt blk1_chrg blk2_chrg blk3_chrg blk4_chrg blk5_chrg blk6_chrg;
+64          datalines;
+75         ;
+76         run;
+NOTE: DATA WORK.RESRATES
+
+NOTE: Processing inline DATALINES (10 lines)
+
+NOTE: The data set WORK.RESRATES has 10 observations and 17 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+77
+78         libname ep ".";
+NOTE: Library EP assigned path=..
+79         libname pr ".";
+NOTE: Library PR assigned path=..
+80         libname sd ".";
+NOTE: Library SD assigned path=..
+81
+82
+83         *******************************************************************EPCOR Proof of Revenue Calculations***************************************************************************;
+84
+85
+86
+87         /* ResRates (Residential Rates.xlsx) is defined as sample data in autoexec.sas */
+88
+89
+90         *********Macro to calculate total class revenue and block consumption by rate, type, for each district********;
+91
+92         %macro res_gds_calc(dist,folder);
+93
+94         /* libname ep / pr / sd are assigned in autoexec.sas (relative folder instead of the original U: drive paths) */
+95
+96         /*data &dist; set ep.raw_combined; run;*/
+97
+98
+99         data temp; set &dist;
+100
+101        	year = substr(bill_date, 1, 4);
+102        	mon = substr(bill_date, 6, 2);
+103        	day = substr(bill_date, 9, 2);
+104        	format date mmddyy10.;
+105        	date = mdy(mon, day, year);
+106        	month = month(date);
+107        run;
+108
+109        data temp (drop = rate_schedule_fee_type Number_of_Units); set temp;
+110        	rate = rate_schedule_fee_type;
+111        	units = number_of_units;
+112        run;
+113
+114        data temp; set temp
+115        	(keep = Bill_id Premise_id Account_Id Account_name Meter_id utility_usage Days Meter_size District Bill_amount Tax_amount Charge_Amount Charge_rate Transaction_Description
+116        			Charge_usage Journal_amount Category Date Month Rate Units);
+117        run;
+118
+119
+120        proc sort data = temp out = temp2 nodupkey; by premise_id month rate; run;
+121
+122
+123        proc sort data = resrates; by rate meter_size; run;
+124        proc sort data = temp2; by rate meter_size; run;
+125
+126        data temp3;
+127        	merge resrates (in=x1) temp2 (in=y1);
+128        	by rate meter_size;
+129        	x=x1;
+130        	y=y1;
+131        run;
+132
+133        data temp3; set temp3;
+134        	if x = 1 and y = 1;
+135        run;
+136
+137        data temp4 (drop = x y); set temp3;
+138
+139        if district_ID ^= 2352 or district_ID ^= 2310 or district_ID ^= 2348 then do;
+140
+141        	if utility_usage < 0 then do;
+142        		blk1_use = 0;
+143        		blk2_use = 0;
+144        		blk3_use = 0;
+145        		blk4_use = 0;
+146        		blk5_use = 0;
+147        		blk6_use = 0;
+148        	end;
+149
+150        	if utility_usage <= blk1_amt then do;
+151        		blk1_use = utility_usage;
+152        		blk2_use = 0;
+153        		blk3_use = 0;
+154        		blk4_use = 0;
+155        		blk5_use = 0;
+156        		blk6_use = 0;
+157        	end;
+158
+159        	if (utility_usage > blk1_amt and utility_usage <= blk2_amt) then do;
+160        		blk1_use = blk1_amt;
+161        		blk2_use = utility_usage - blk1_amt;
+162        		blk3_use = 0;
+163        		blk4_use = 0;
+164        		blk5_use = 0;
+165        		blk6_use = 0;
+166        	end;
+167
+168        	if (utility_usage > blk2_amt and utility_usage <= blk3_amt) then do;
+169        		blk1_use = blk1_amt;
+170        		blk2_use = blk2_amt - blk1_amt;
+171        		blk3_use = utility_usage - blk2_amt;
+172        		blk4_use = 0;
+173        		blk5_use = 0;
+174        		blk6_use = 0;
+175        	end;
+176
+177        	if (utility_usage > blk3_amt and utility_usage <= blk4_amt) then do;
+178        		blk1_use = blk1_amt;
+179        		blk2_use = blk2_amt - blk1_amt;
+180        		blk3_use = blk3_amt - blk2_amt;
+181        		blk4_use = utility_usage - blk3_amt;
+182        		blk5_use = 0;
+183        		blk6_use = 0;
+184        	end;
+185
+186        	if (utility_usage > blk4_amt and utility_usage <= blk5_amt) then do;
+187        		blk1_use = blk1_amt;
+188        		blk2_use = blk2_amt - blk1_amt;
+189        		blk3_use = blk3_amt - blk2_amt;
+190        		blk4_use = blk4_amt - blk3_amt;
+191        		blk5_use = utility_usage - blk4_amt;
+192        		blk6_use = 0;
+193        	end;
+194
+195        	if (utility_usage > blk5_amt and utility_usage <= blk6_amt) then do;
+196        		blk1_use = blk1_amt;
+197        		blk2_use = blk2_amt - blk1_amt;
+198        		blk3_use = blk3_amt - blk2_amt;
+199        		blk4_use = blk4_amt - blk3_amt;
+200        		blk5_use = blk5_amt - blk4_amt;
+201        		blk6_use = utility_usage - blk5_amt;
+202        	end;
+203
+204        	Present_BR_Rev = base_chrg + (blk1_use*blk1_chrg) + (blk2_use*blk2_chrg) + (blk3_use*blk3_chrg) + (blk4_use*blk4_chrg) + (blk5_use*blk5_chrg) + (blk6_use*blk6_chrg);
+205
+206        	****Code for Nick to match back to our Calculations****;
+207        				base_revenue = base_chrg;
+208        				vol_revenue = (blk1_use*blk1_chrg) + (blk2_use*blk2_chrg) + (blk3_use*blk3_chrg) + (blk4_use*blk4_chrg) + (blk5_use*blk5_chrg) + (blk6_use*blk6_chrg);
+209
+210        end;
+211
+212
+213        if district_ID = 2310 or district_ID = 2348 then do;  ***PV and WV pro-rate their base charge and block amounts based on days in service/30.***;
+214
+215        if Days < 25 then prorate = days/30; else prorate = 1;
+216
+217        		if utility_usage < 0 then do;
+218        		blk1_use = 0;
+219        		blk2_use = 0;
+220        		blk3_use = 0;
+221        		blk4_use = 0;
+222        		blk5_use = 0;
+223        		blk6_use = 0;
+224        	end;
+225
+226        	if utility_usage <= blk1_amt*prorate then do;
+227        		blk1_use = utility_usage;
+228        		blk2_use = 0;
+229        		blk3_use = 0;
+230        		blk4_use = 0;
+231        		blk5_use = 0;
+232        		blk6_use = 0;
+233        	end;
+234
+235        	if (utility_usage > blk1_amt*prorate and utility_usage <= blk2_amt*prorate) then do;
+236        		blk1_use = blk1_amt*prorate;
+237        		blk2_use = utility_usage - blk1_amt*prorate;
+238        		blk3_use = 0;
+239        		blk4_use = 0;
+240        		blk5_use = 0;
+241        		blk6_use = 0;
+242        	end;
+243
+244        	if (utility_usage > blk2_amt*prorate and utility_usage <= blk3_amt*prorate) then do;
+245        		blk1_use = blk1_amt*prorate;
+246        		blk2_use = blk2_amt*prorate - blk1_amt*prorate;
+247        		blk3_use = utility_usage - blk2_amt*prorate;
+248        		blk4_use = 0;
+249        		blk5_use = 0;
+250        		blk6_use = 0;
+251        	end;
+252
+253        	if (utility_usage > blk3_amt*prorate and utility_usage <= blk4_amt*prorate) then do;
+254        		blk1_use = blk1_amt*prorate;
+255        		blk2_use = blk2_amt*prorate - blk1_amt*prorate;
+256        		blk3_use = blk3_amt*prorate - blk2_amt*prorate;
+257        		blk4_use = utility_usage - blk3_amt*prorate;
+258        		blk5_use = 0;
+259        		blk6_use = 0;
+260        	end;
+261
+262        	if (utility_usage > blk4_amt*prorate and utility_usage <= blk5_amt*prorate) then do;
+263        		blk1_use = blk1_amt*prorate;
+264        		blk2_use = blk2_amt*prorate - blk1_amt*prorate;
+265        		blk3_use = blk3_amt*prorate - blk2_amt*prorate;
+266        		blk4_use = blk4_amt*prorate - blk3_amt*prorate;
+267        		blk5_use = utility_usage - blk4_amt*prorate;
+268        		blk6_use = 0;
+269        	end;
+270
+271        	if (utility_usage > blk5_amt*prorate and utility_usage <= blk6_amt*prorate) then do;
+272        		blk1_use = blk1_amt*prorate;
+273        		blk2_use = blk2_amt*prorate - blk1_amt*prorate;
+274        		blk3_use = blk3_amt*prorate - blk2_amt*prorate;
+275        		blk4_use = blk4_amt*prorate - blk3_amt*prorate;
+276        		blk5_use = blk5_amt*prorate - blk4_amt*prorate;
+277        		blk6_use = utility_usage - blk5_amt*prorate;
+278        	end;
+279
+280
+281        	Present_BR_Rev = (base_chrg*prorate) + (blk1_use*blk1_chrg) + (blk2_use*blk2_chrg) + (blk3_use*blk3_chrg) + (blk4_use*blk4_chrg) + (blk5_use*blk5_chrg) + (blk6_use*blk6_chrg);
+282
+283        	****Code for Nick to match back to our Calculations****;
+284        				base_revenue = base_chrg*prorate;
+285        				vol_revenue = (blk1_use*blk1_chrg) + (blk2_use*blk2_chrg) + (blk3_use*blk3_chrg) + (blk4_use*blk4_chrg) + (blk5_use*blk5_chrg) + (blk6_use*blk6_chrg);
+286
+287        end;
+288
+289
+290
+291
+292        if district_ID = 2352 then do; 	***HV pro-rates their base charge and block amounts based on days in service/30.
+293        																			***HV has apt units multiplied by base charge***;
+294
+295        	if Days < 25 then prorate = days/30; else prorate = 1;
+296
+297        		if utility_usage < 0 then do;
+298        		blk1_use = 0;
+299        		blk2_use = 0;
+300        		blk3_use = 0;
+301        		blk4_use = 0;
+302        		blk5_use = 0;
+303        		blk6_use = 0;
+304        	end;
+305
+306        	if utility_usage <= blk1_amt*prorate then do;
+307        		blk1_use = utility_usage;
+308        		blk2_use = 0;
+309        		blk3_use = 0;
+310        		blk4_use = 0;
+311        		blk5_use = 0;
+312        		blk6_use = 0;
+313        	end;
+314
+315        	if (utility_usage > blk1_amt*prorate and utility_usage <= blk2_amt*prorate) then do;
+316        		blk1_use = blk1_amt*prorate;
+317        		blk2_use = utility_usage - blk1_amt*prorate;
+318        		blk3_use = 0;
+319        		blk4_use = 0;
+320        		blk5_use = 0;
+321        		blk6_use = 0;
+322        	end;
+323
+324        	if (utility_usage > blk2_amt*prorate and utility_usage <= blk3_amt*prorate) then do;
+325        		blk1_use = blk1_amt*prorate;
+326        		blk2_use = blk2_amt*prorate - blk1_amt*prorate;
+327        		blk3_use = utility_usage - blk2_amt*prorate;
+328        		blk4_use = 0;
+329        		blk5_use = 0;
+330        		blk6_use = 0;
+331        	end;
+332
+333        	if (utility_usage > blk3_amt*prorate and utility_usage <= blk4_amt*prorate) then do;
+334        		blk1_use = blk1_amt*prorate;
+335        		blk2_use = blk2_amt*prorate - blk1_amt*prorate;
+336        		blk3_use = blk3_amt*prorate - blk2_amt*prorate;
+337        		blk4_use = utility_usage - blk3_amt*prorate;
+338        		blk5_use = 0;
+339        		blk6_use = 0;
+340        	end;
+341
+342        	if (utility_usage > blk4_amt*prorate and utility_usage <= blk5_amt*prorate) then do;
+343        		blk1_use = blk1_amt*prorate;
+344        		blk2_use = blk2_amt*prorate - blk1_amt*prorate;
+345        		blk3_use = blk3_amt*prorate - blk2_amt*prorate;
+346        		blk4_use = blk4_amt*prorate - blk3_amt*prorate;
+347        		blk5_use = utility_usage - blk4_amt*prorate;
+348        		blk6_use = 0;
+349        	end;
+350
+351        	if (utility_usage > blk5_amt*prorate and utility_usage <= blk6_amt*prorate) then do;
+352        		blk1_use = blk1_amt*prorate;
+353        		blk2_use = blk2_amt*prorate - blk1_amt*prorate;
+354        		blk3_use = blk3_amt*prorate - blk2_amt*prorate;
+355        		blk4_use = blk4_amt*prorate - blk3_amt*prorate;
+356        		blk5_use = blk5_amt*prorate - blk4_amt*prorate;
+357        		blk6_use = utility_usage - blk5_amt*prorate;
+358        	end;
+359
+360        	if Type = 'Res Apt' then do;
+361
+362        		Present_BR_Rev = (base_chrg*prorate*units) + (blk1_use*blk1_chrg) + (blk2_use*blk2_chrg) + (blk3_use*blk3_chrg) + (blk4_use*blk4_chrg)
+363        						 + (blk5_use*blk5_chrg) + (blk6_use*blk6_chrg);
+364
+365        		****Code for Nick to match back to our Calculations****;
+366        				base_revenue = base_chrg*prorate*units;
+367        				vol_revenue = (blk1_use*blk1_chrg) + (blk2_use*blk2_chrg) + (blk3_use*blk3_chrg) + (blk4_use*blk4_chrg) + (blk5_use*blk5_chrg) + (blk6_use*blk6_chrg);
+368        	end;
+369
+370        	if Type ^= 'Res Apt' then do;
+371
+372        		Present_BR_Rev = (base_chrg*prorate) + (blk1_use*blk1_chrg) + (blk2_use*blk2_chrg) + (blk3_use*blk3_chrg) + (blk4_use*blk4_chrg) + (blk5_use*blk5_chrg)
+373        						 + (blk6_use*blk6_chrg);
+374
+375        		****Code for Nick to match back to our Calculations****;
+376        				base_revenue = base_chrg*prorate;
+377        				vol_revenue = (blk1_use*blk1_chrg) + (blk2_use*blk2_chrg) + (blk3_use*blk3_chrg) + (blk4_use*blk4_chrg) + (blk5_use*blk5_chrg) + (blk6_use*blk6_chrg);
+378        	end;
+379
+380        end;
+381
+382        run;
+383
+384
+385        ****More code to check back to our calculations****;
+386
+387        proc sort data = temp4; by month meter_size; run;
+388        proc summary data = temp4;
+389        	by month meter_size;
+390        	var base_revenue vol_revenue;
+391        	output out = nick sum = ;
+392        run;
+393
+394        data nick; set nick ( drop = _type_ _freq_); run;
+395
+396        proc export data = nick
+397        	outfile = 'Rev by Meter Size - SAS Output.xlsx'
+398        	dbms = xlsx replace;
+399        	sheet = "&dist";
+400        run;
+401
+402        *******;
+403
+404        /*
+405
+406        proc sort data = temp4; by month; run;
+407        proc summary data = temp4;
+408        	by month;
+409        	var Present_BR_Rev;
+410        	output out = gds_base_rate_calc sum = ;
+411        run;
+412
+413        data gds_base_rate_rev (drop = _Type_); set gds_base_rate_calc; run;
+414
+415
+416        proc export data = gds_base_rate_rev
+417        	outfile = 'U:\a-tx-projects\34805\029\SAS\Proof of Revenue\SAS Summary DBs\GDS Base Rate Rev - SAS Output.xlsx'
+418        	dbms = xlsx replace;
+419        	sheet = &dist;
+420        run;
+421
+422
+423
+424
+425        proc sort data = temp4; by meter_size; run;
+426        proc sort data = me; by meter_size; run;
+427        data temp5;
+428        	merge temp4 (in=x1) me (in=y1);
+429        	by meter_size;
+430        	x=x1;
+431        	y=y1;
+432        run;
+433
+434        data temp6; set temp5;
+435        	if x = 1 and y = 1;
+436        run;
+437
+438        data pr.base_rate_&dist;
+439        	set temp6 (drop = District Bill_amount Tax_amount Charge_amount Charge_rate Transaction_description Charge_usage Journal_amount x y);
+440        run;
+441
+442
+443
+444
+445        /*
+446
+447        ****Getting base rate revenue by premise id to compare to GDS base rate revenue. Only necessary for determining differences in calculated vs. reported revenue***;
+448
+449
+450        proc sort data = resrates; by rate meter_size; run;
+451        proc sort data = temp; by rate meter_size; run;
+452
+453        data temp10;
+454        	merge resrates (in=x1) temp (in=y1);
+455        	by rate meter_size;
+456        	x=x1;
+457        	y=y1;
+458        run;
+459
+460        data temp11; set temp10;
+461        	if x = 1 and y = 1;
+462        run;
+463
+464        data temp11; set temp11 (drop = x y);
+465
+466
+467        	if (charge_rate = blk1_chrg and Type ^= 'Adj') or (charge_rate = blk2_chrg and Type ^= 'Adj') or (charge_rate = blk3_chrg and Type ^= 'Adj')
+468        		or (charge_rate = blk4_chrg and Type ^= 'Adj') or (charge_rate = blk5_chrg and Type ^= 'Adj') or (charge_rate = blk6_chrg and Type ^= 'Adj')
+469        		or Transaction_description = 'Water Basic Service' then base_rate = 1; else base_rate = 0;
+470        	if Transaction_description = 'One-Time Tax Credit' or Transaction_description = 'Establishment Charge' then base_rate = 0;
+471        run;
+472
+473        data id_rev; set temp11;
+474        	if base_rate = 1;
+475        run;
+476
+477        proc sort data = id_rev; by premise_id month rate; run;
+478        proc summary data = id_rev;
+479        	by premise_id month rate;
+480        	var Charge_Amount;
+481        	output out = id_revenue sum = base_rate_revenue;
+482        run;
+483
+484        data id_revenue; set id_revenue (drop = _Type_);
+485        	label base_rate_revenue = 'Base_Rate_Revenue';
+486        run;
+487
+488
+489        proc sort data = temp11 out = temp12; by premise_id month; run;
+490        proc sort data = id_revenue; by premise_id month; run;
+491        data id_revenue2;
+492        	merge temp12 (in=x1) id_revenue (in=y1);
+493        	by premise_id month;
+494        	x=x1;
+495        	y=y1;
+496        run;
+497
+498        data rev_comp; set id_revenue2;
+499        	if x = 1 and y = 1;
+500        run;
+501
+502        data rev_comp (keep = Premise_Id Month Base_Rate_Revenue);
+503        	set rev_comp;
+504        run;
+505
+506
+507        proc sort data = temp4; by premise_id month; run;
+508
+509        data rev_comp2;
+510        	merge rev_comp (in=x1) temp4 (in=y1);
+511        	by premise_id month;
+512        	x=x1;
+513        	y=y1;
+514        run;
+515
+516        data rev_comp3; set rev_comp2;
+517        	if x = 1 and y = 1;
+518        run;
+519
+520        data rev_comp3; set rev_comp3 (drop = x y);
+521        	BR_diff = Base_Rate_Revenue - Present_BR_Rev;
+522        	pct_diff = (Base_Rate_Revenue/Present_BR_Rev)-1;
+523        run;
+524
+525        proc sort data = temp; by premise_id month; run;
+526        proc sort data = rev_comp3; by premise_id month; run;
+527
+528        data rev_comp4;
+529        	merge rev_comp3 (in=x1) temp (in=y1);
+530        	by premise_id month;
+531        	x = x1;
+532        	y = y1;
+533        run;
+534
+535        data rev_comp5; set rev_comp4;
+536        	if x = 1 and y = 1;
+537        run;
+538
+539        data rev_comp6; set rev_comp5;
+540        	if pct_diff < -0.005 or pct_diff > 0.005;
+541        run;
+542
+543        proc export data = rev_comp6
+544        	outfile = 'U:\a-tx-projects\34805\029\SAS\Proof of Revenue\SAS Summary DBs\Base Rate Differences.xlsx'
+545        	dbms = xlsx replace;
+546        	sheet = &dist;
+547        run;
+548        */
+549
+550
+551
+552        %mend;
+553
+554
+555
+556        %res_gds_calc(AF,Agua Fria);
+NOTE: DATA WORK.TEMP
+
+NOTE: Character values have been converted to numeric values at the places given by: (Line):(Column).
+      105:13   105:18   105:23
+
+NOTE: There were 12 observations read from the data set WORK.AF.
+NOTE: The data set WORK.TEMP has 12 observations and 25 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.TEMP
+
+
+NOTE: There were 12 observations read from the data set WORK.TEMP.
+NOTE: The data set WORK.TEMP has 12 observations and 25 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.TEMP
+
+
+NOTE: There were 12 observations read from the data set WORK.TEMP.
+NOTE: The data set WORK.TEMP has 12 observations and 21 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC SORT data=WORK.TEMP
+
+NOTE: There were 12 observations read from the data set WORK.TEMP.
+NOTE: 0 observations with duplicate key values were deleted.
+NOTE: The data set WORK.TEMP2 has 12 observations and 21 variables.
+NOTE: PROC SORT statement used.
+NOTE: PROC SORT data=WORK.RESRATES
+
+NOTE: There were 10 observations read from the data set WORK.RESRATES.
+NOTE: The data set WORK.RESRATES has 10 observations and 17 variables.
+NOTE: PROC SORT statement used.
+NOTE: PROC SORT data=WORK.TEMP2
+
+NOTE: There were 12 observations read from the data set WORK.TEMP2.
+NOTE: The data set WORK.TEMP2 has 12 observations and 21 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.TEMP3
+
+
+NOTE: There were 10 observations read from the data set WORK.RESRATES.
+NOTE: There were 12 observations read from the data set WORK.TEMP2.
+NOTE: The data set WORK.TEMP3 has 20 observations and 38 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.TEMP3
+
+
+NOTE: There were 20 observations read from the data set WORK.TEMP3.
+NOTE: The data set WORK.TEMP3 has 12 observations and 38 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.TEMP4
+
+
+NOTE: There were 12 observations read from the data set WORK.TEMP3.
+NOTE: The data set WORK.TEMP4 has 12 observations and 46 variables.
+NOTE: DATA elapsed:
+  wall  0.01 seconds
+  cpu   0.01 seconds
+NOTE: PROC SORT data=WORK.TEMP4
+
+NOTE: There were 12 observations read from the data set WORK.TEMP4.
+NOTE: The data set WORK.TEMP4 has 12 observations and 46 variables.
+NOTE: PROC SORT statement used.
+NOTE: PROC SUMMARY
+NOTE: Output dataset WORK.NICK has 4 observations and 6 variables.
+NOTE: PROC SUMMARY statement used.
+NOTE: DATA WORK.NICK
+
+
+NOTE: There were 4 observations read from the data set WORK.NICK.
+NOTE: The data set WORK.NICK has 4 observations and 4 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC EXPORT data=WORK.NICK outfile=Rev by Meter Size - SAS Output.xlsx
+
+NOTE: Exported 4 rows to Rev by Meter Size - SAS Output.xlsx.
+557        %res_gds_calc(HV,Havasu);
+NOTE: DATA WORK.TEMP
+
+NOTE: Character values have been converted to numeric values at the places given by: (Line):(Column).
+
+NOTE: There were 12 observations read from the data set WORK.HV.
+NOTE: The data set WORK.TEMP has 12 observations and 25 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.TEMP
+
+
+NOTE: There were 12 observations read from the data set WORK.TEMP.
+NOTE: The data set WORK.TEMP has 12 observations and 25 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.TEMP
+
+
+NOTE: There were 12 observations read from the data set WORK.TEMP.
+NOTE: The data set WORK.TEMP has 12 observations and 21 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC SORT data=WORK.TEMP
+
+NOTE: There were 12 observations read from the data set WORK.TEMP.
+NOTE: 0 observations with duplicate key values were deleted.
+NOTE: The data set WORK.TEMP2 has 12 observations and 21 variables.
+NOTE: PROC SORT statement used.
+NOTE: PROC SORT data=WORK.RESRATES
+
+NOTE: There were 10 observations read from the data set WORK.RESRATES.
+NOTE: The data set WORK.RESRATES has 10 observations and 17 variables.
+NOTE: PROC SORT statement used.
+NOTE: PROC SORT data=WORK.TEMP2
+
+NOTE: There were 12 observations read from the data set WORK.TEMP2.
+NOTE: The data set WORK.TEMP2 has 12 observations and 21 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.TEMP3
+
+
+NOTE: There were 10 observations read from the data set WORK.RESRATES.
+NOTE: There were 12 observations read from the data set WORK.TEMP2.
+NOTE: The data set WORK.TEMP3 has 20 observations and 38 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.TEMP3
+
+
+NOTE: There were 20 observations read from the data set WORK.TEMP3.
+NOTE: The data set WORK.TEMP3 has 12 observations and 38 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.TEMP4
+
+
+NOTE: There were 12 observations read from the data set WORK.TEMP3.
+NOTE: The data set WORK.TEMP4 has 12 observations and 46 variables.
+NOTE: DATA elapsed:
+  wall  0.01 seconds
+  cpu   0.01 seconds
+NOTE: PROC SORT data=WORK.TEMP4
+
+NOTE: There were 12 observations read from the data set WORK.TEMP4.
+NOTE: The data set WORK.TEMP4 has 12 observations and 46 variables.
+NOTE: PROC SORT statement used.
+NOTE: PROC SUMMARY
+NOTE: Output dataset WORK.NICK has 4 observations and 6 variables.
+NOTE: PROC SUMMARY statement used.
+NOTE: DATA WORK.NICK
+
+
+NOTE: There were 4 observations read from the data set WORK.NICK.
+NOTE: The data set WORK.NICK has 4 observations and 4 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC EXPORT data=WORK.NICK outfile=Rev by Meter Size - SAS Output.xlsx
+
+NOTE: Exported 4 rows to Rev by Meter Size - SAS Output.xlsx.
+558        %res_gds_calc(PV,Paradise Valley);
+NOTE: DATA WORK.TEMP
+
+NOTE: Character values have been converted to numeric values at the places given by: (Line):(Column).
+
+NOTE: There were 12 observations read from the data set WORK.PV.
+NOTE: The data set WORK.TEMP has 12 observations and 25 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.TEMP
+
+
+NOTE: There were 12 observations read from the data set WORK.TEMP.
+NOTE: The data set WORK.TEMP has 12 observations and 25 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.TEMP
+
+
+NOTE: There were 12 observations read from the data set WORK.TEMP.
+NOTE: The data set WORK.TEMP has 12 observations and 21 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC SORT data=WORK.TEMP
+
+NOTE: There were 12 observations read from the data set WORK.TEMP.
+NOTE: 0 observations with duplicate key values were deleted.
+NOTE: The data set WORK.TEMP2 has 12 observations and 21 variables.
+NOTE: PROC SORT statement used.
+NOTE: PROC SORT data=WORK.RESRATES
+
+NOTE: There were 10 observations read from the data set WORK.RESRATES.
+NOTE: The data set WORK.RESRATES has 10 observations and 17 variables.
+NOTE: PROC SORT statement used.
+NOTE: PROC SORT data=WORK.TEMP2
+
+NOTE: There were 12 observations read from the data set WORK.TEMP2.
+NOTE: The data set WORK.TEMP2 has 12 observations and 21 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.TEMP3
+
+
+NOTE: There were 10 observations read from the data set WORK.RESRATES.
+NOTE: There were 12 observations read from the data set WORK.TEMP2.
+NOTE: The data set WORK.TEMP3 has 20 observations and 38 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.TEMP3
+
+
+NOTE: There were 20 observations read from the data set WORK.TEMP3.
+NOTE: The data set WORK.TEMP3 has 12 observations and 38 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.TEMP4
+
+
+NOTE: There were 12 observations read from the data set WORK.TEMP3.
+NOTE: The data set WORK.TEMP4 has 12 observations and 46 variables.
+NOTE: DATA elapsed:
+  wall  0.01 seconds
+  cpu   0.01 seconds
+NOTE: PROC SORT data=WORK.TEMP4
+
+NOTE: There were 12 observations read from the data set WORK.TEMP4.
+NOTE: The data set WORK.TEMP4 has 12 observations and 46 variables.
+NOTE: PROC SORT statement used.
+NOTE: PROC SUMMARY
+NOTE: Output dataset WORK.NICK has 4 observations and 6 variables.
+NOTE: PROC SUMMARY statement used.
+NOTE: DATA WORK.NICK
+
+
+NOTE: There were 4 observations read from the data set WORK.NICK.
+NOTE: The data set WORK.NICK has 4 observations and 4 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC EXPORT data=WORK.NICK outfile=Rev by Meter Size - SAS Output.xlsx
+
+NOTE: Exported 4 rows to Rev by Meter Size - SAS Output.xlsx.
+559
+560        proc print data = nick; run;
+NOTE: PROC PRINT data=WORK.NICK
+
+NOTE: PROC PRINT completed: 4 observations printed, 4 variables

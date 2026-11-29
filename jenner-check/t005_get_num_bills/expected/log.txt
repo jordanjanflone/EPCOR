@@ -1,0 +1,135 @@
+1          options obs=100; /* cap input rows for the captured run */
+NOTE: Option OBS changed to 100.
+2
+3          /* Sample consumption database standing in for the combined residential raw bill library */
+4          libname conan ".";
+NOTE: Library CONAN assigned path=..
+5
+6          data conan.resraw;
+7            infile datalines dlm='|' dsd truncover;
+8            length meter_size $8;
+9            input district_id meter_size $ premise_id use;
+10           datalines;
+47         ;
+48         run;
+NOTE: DATA CONAN.RESRAW
+
+NOTE: Processing inline DATALINES (36 lines)
+
+NOTE: The data set CONAN.RESRAW has 36 observations and 4 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+49
+50         /* libname conan is assigned in autoexec.sas */
+51
+52         data temp;
+53           set conan.resraw;
+54         run;
+NOTE: DATA WORK.TEMP
+
+
+NOTE: There were 36 observations read from the data set CONAN.RESRAW.
+NOTE: The data set WORK.TEMP has 36 observations and 4 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+55
+56         proc sort data = temp; by use; run;
+NOTE: PROC SORT data=WORK.TEMP
+
+NOTE: There were 36 observations read from the data set WORK.TEMP.
+NOTE: The data set WORK.TEMP has 36 observations and 4 variables.
+NOTE: PROC SORT statement used.
+57
+58         data temp; set temp;
+59         	if use <= 0 then use = 0;
+60         	use2 = ceil(use);
+61         run;
+NOTE: DATA WORK.TEMP
+
+
+NOTE: There were 36 observations read from the data set WORK.TEMP.
+NOTE: The data set WORK.TEMP has 36 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+62
+63         data temp2; set temp;
+64         	by use;
+65         		do i = 0 to 2604;
+66         			if use2 = i then do;
+67         				block = i;
+68         			end;
+69         		end;
+70         run;
+NOTE: DATA WORK.TEMP2
+
+
+NOTE: There were 36 observations read from the data set WORK.TEMP.
+NOTE: The data set WORK.TEMP2 has 36 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.02 seconds
+  cpu   0.02 seconds
+71
+72
+73         proc sort data = temp2; by district_id meter_size block; run;
+NOTE: PROC SORT data=WORK.TEMP2
+
+NOTE: There were 36 observations read from the data set WORK.TEMP2.
+NOTE: The data set WORK.TEMP2 has 36 observations and 7 variables.
+NOTE: PROC SORT statement used.
+74
+75         proc summary data=temp2;
+76          by district_id meter_size block;
+77          var use;
+78          output out=temp3 n= numbills;
+79         run;
+NOTE: PROC SUMMARY
+NOTE: Output dataset WORK.TEMP3 has 30 observations and 6 variables.
+NOTE: PROC SUMMARY statement used.
+80
+81
+82         proc sort data = temp3; by district_id block; run;
+NOTE: PROC SORT data=WORK.TEMP3
+
+NOTE: There were 30 observations read from the data set WORK.TEMP3.
+NOTE: The data set WORK.TEMP3 has 30 observations and 6 variables.
+NOTE: PROC SORT statement used.
+83         proc transpose data = temp3 out = temp4;
+84         	id meter_size;
+85         	by district_id block;
+86         	var numbills;
+87         run;
+NOTE: PROC TRANSPOSE data=WORK.TEMP3
+
+NOTE: The data set WORK.TEMP4 has 16 observations and 7 variables.
+88
+89         data temp4; retain district_id block _5_8 _5_8__ _3_4 _1 _1_1_2 _2 _3 _4 _6; set temp4; run;
+NOTE: DATA WORK.TEMP4
+
+NOTE: Variable _5_8__ is uninitialized.
+NOTE: Variable _2 is uninitialized.
+NOTE: Variable _3 is uninitialized.
+NOTE: Variable _4 is uninitialized.
+NOTE: Variable _6 is uninitialized.
+
+NOTE: There were 16 observations read from the data set WORK.TEMP4.
+NOTE: The data set WORK.TEMP4 has 16 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+90
+91         proc export data = temp4
+92         	outfile = 'Number of Bills - all blocks.xlsx'
+93         	dbms = xlsx replace;
+94         	sheet = 'SAS Output';
+95         run;
+NOTE: PROC EXPORT data=WORK.TEMP4 outfile=Number of Bills - all blocks.xlsx
+
+NOTE: Exported 16 rows to Number of Bills - all blocks.xlsx.
+96
+97         proc print data = temp4; run;
+NOTE: PROC PRINT data=WORK.TEMP4
+
+NOTE: PROC PRINT completed: 16 observations printed, 7 variables

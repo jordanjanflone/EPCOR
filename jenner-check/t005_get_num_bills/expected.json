@@ -1,0 +1,19 @@
+{
+  "_captured_at": "2026-11-29T10:53:15.699520Z",
+  "_captured_run_id": "r_3b39b13cc928447fa28fca020c0675fd",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: The data set CONAN.RESRAW has 36 observations and 4 variables.",
+    "NOTE: The data set WORK.TEMP2 has 36 observations and 7 variables.",
+    "NOTE: The data set WORK.TEMP4 has 16 observations and 7 variables."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}

@@ -1,0 +1,12 @@
+                                                   The Jenner System               10:52 Sunday, November 29, 2026     1
+
+                    premise_                meter_    Current_    Proposed_
+             Obs       id       district     size      BR_Rev       BR_Rev     rev_diff    pct_diff    bin
+
+              1        101         AF        5/8        45.923       58.45       12.527     0.27278     42
+              2        102         AF        5/8        90.496      119.10       28.604     0.31608     42
+              3        103         AF        1         124.680      162.80       38.120     0.30574     42
+              4        201         SC        5/8       104.663       65.95      -38.713    -0.36988      1
+              5        202         SC        5/8       333.972      186.50     -147.472    -0.44157      1
+              6        203         SC        1         340.112      198.55     -141.562    -0.41622      1
+

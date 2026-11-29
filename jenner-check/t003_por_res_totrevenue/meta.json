@@ -1,0 +1,7 @@
+{
+  "bundle": "t003_por_res_totrevenue",
+  "source_file": "POR Calculations - Res.sas",
+  "source_blob_sha": "fa61485753ce3c851c9dd50060f9ca6245ec6bd1",
+  "source_commit": "df648d2fa30d127109ec8346f94a65bf95db780d",
+  "notes": "res_totrevenue macro (proof-of-revenue totals and block consumption) called for HV; sample raw bills and rates in autoexec.sas, paths made relative, sheet name quoted, the export of a dataset that is only created inside a commented-out block omitted, PROC PRINTs appended"
+}
